@@ -1,0 +1,27 @@
+name: Publicar versión de Mi Mascota
+
+on:
+  push:
+    paths:
+      - "version.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear la versión (Release) con el APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(jq -r .numero version.json)
+          TITULO=$(jq -r .titulo version.json)
+          NOTAS=$(jq -r .notas version.json)
+          APK="apk/MiMascota-v$N.apk"
+          test -f "$APK" || { echo "Falta $APK"; exit 1; }
+          if gh release view "v$N" >/dev/null 2>&1; then echo "v$N ya existe"; exit 0; fi
+          gh release create "v$N" "$APK" --title "$TITULO" --notes "$NOTAS" --latest
